@@ -1,6 +1,6 @@
 {
   "name": "phonegest-barcode-studio",
-  "version": "1.0.6",
+  "version": "1.0.6b",
   "private": true,
   "description": "Generador offline de códigos de barras para uso interno de PhoneGest",
   "author": { "name": "ImPaul", "url": "https://github.com/ImPaul17" },
@@ -24,6 +24,7 @@
     "test:ui": "node scripts/ui-test.mjs",
     "test:updates:ui": "node scripts/updater-ui-test.mjs",
     "test:web": "node scripts/web-test.mjs",
+    "test:dates": "node scripts/date-preview-test.mjs",
     "test:pdf": "node tests/pdf-integration.mjs",
     "test:png": "node tests/png-integration.mjs",
     "notices": "node scripts/update-notices.mjs",

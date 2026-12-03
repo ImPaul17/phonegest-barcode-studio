@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
+import { createCanvas } from '@napi-rs/canvas';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import zxing from '@zxing/library';
@@ -148,7 +150,7 @@ try {
   const fixture = {
     ...parsed,
     dates: ['2026-11-10', '2026-12-31'],
-    settings: { ...parsed.settings, startNumber: 17, documentTitle: 'Envío de {total} paquetes', filenameTemplate: 'phonegest-{total}-{inicio}-{final}-{primero}.pdf' },
+    settings: { ...parsed.settings, showDates: true, startNumber: 17, documentTitle: 'Envío de {total} paquetes', filenameTemplate: 'phonegest-{total}-{inicio}-{final}-{primero}.pdf' },
   };
   await chooser.setFiles({ name: project.name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)) });
   await summary.waitFor();
@@ -191,18 +193,50 @@ try {
     await checkPng({ name: download.suggestedFilename(), bytes: await readFile(await download.path()) }, codes[index]);
   }
   const previousTitle = await page.title();
-  for (const name of ['Guardar como PDF', 'Imprimir']) {
-    await page.getByRole('button', { name, exact: true }).click();
-    const expectedCount = name === 'Imprimir' ? 2 : 1;
-    await page.waitForFunction(count => window.testPrintedDocuments.length === count, expectedCount);
-    const printed = await page.evaluate(() => window.testPrintedDocuments.at(-1));
-    assert.match(printed.styles, /@page\s*\{\s*size:\s*A4 portrait/);
-    assert.deepEqual(printed.identifiers, codes.map((code, index) => `${index + 17}. ${code}`));
-    assert.deepEqual(printed.dates, ['10/11/2026', '31/12/2026']);
-    assert.equal(printed.title, 'phonegest-2-17-18-PG-ENVIO-001.pdf', 'The printed frame provides the requested PDF filename');
-    assert.equal(printed.topTitle, printed.title, 'The top document also provides the suggested filename');
-    assert.equal(await page.title(), previousTitle, 'The normal page title is restored after printing');
+  const downloadedPdf = await downloadFrom(page, page.getByRole('button', { name: 'Guardar como PDF', exact: true }));
+  assert.equal(downloadedPdf.name, 'phonegest-2-17-18-PG-ENVIO-001.pdf', 'Guardar como PDF downloads a real PDF file');
+  assert.equal(downloadedPdf.bytes.subarray(0, 8).toString('ascii'), '%PDF-1.4');
+  assert.equal(await page.evaluate(() => window.testPrintedDocuments.length), 0, 'Guardar como PDF must not open window.print()');
+  await page.getByRole('status').getByText('Se inició la descarga del documento PDF.', { exact: true }).waitFor();
+  const pdfTask = getDocument({ data: new Uint8Array(downloadedPdf.bytes), useSystemFonts: true, isEvalSupported: false });
+  const parsedPdf = await pdfTask.promise;
+  try {
+    assert.equal(parsedPdf.numPages, 1);
+    const pdfPage = await parsedPdf.getPage(1);
+    const pdfViewport = pdfPage.getViewport({ scale: 300 / 72 });
+    const pdfCanvas = createCanvas(Math.ceil(pdfViewport.width), Math.ceil(pdfViewport.height));
+    const pdfContext = pdfCanvas.getContext('2d');
+    await pdfPage.render({ canvasContext: pdfContext, viewport: pdfViewport, background: '#ffffff' }).promise;
+    const pdfText = (await pdfPage.getTextContent()).items.map(item => item.str || '').join(' ');
+    assert.ok(pdfText.includes('Envío de 2 paquetes'));
+    assert.ok(pdfText.includes('17. PG-ENVIO-001') && pdfText.includes('18. PG-ENVIO-002'));
+    assert.ok(pdfText.includes('10/11/2026') && pdfText.includes('31/12/2026'));
+    const rawPixels = pdfContext.getImageData(0, 0, pdfCanvas.width, pdfCanvas.height);
+    for (let rowIdx = 0; rowIdx < codes.length; rowIdx += 1) {
+      const y = Math.round((39 + rowIdx * 58.2 + 19.05 / 2) * (300 / 25.4));
+      const bitRow = new zxing.BitArray(rawPixels.width);
+      for (let x = 0; x < rawPixels.width; x += 1) {
+        const idx = (y * rawPixels.width + x) * 4;
+        if ((rawPixels.data[idx] + rawPixels.data[idx + 1] + rawPixels.data[idx + 2]) / 3 < 128) bitRow.set(x);
+      }
+      assert.equal(new zxing.Code128Reader().decodeRow(y, bitRow).getText(), codes[rowIdx], `Web PDF row ${rowIdx + 1} decoded`);
+    }
+    pdfCanvas.width = 1;
+    pdfCanvas.height = 1;
+    pdfPage.cleanup();
+  } finally {
+    await pdfTask.destroy();
   }
+
+  await page.getByRole('button', { name: 'Imprimir', exact: true }).click();
+  await page.waitForFunction(() => window.testPrintedDocuments.length === 1);
+  const printed = await page.evaluate(() => window.testPrintedDocuments.at(-1));
+  assert.match(printed.styles, /@page\s*\{\s*size:\s*A4 portrait/);
+  assert.deepEqual(printed.identifiers, codes.map((code, index) => `${index + 17}. ${code}`));
+  assert.deepEqual(printed.dates, ['10/11/2026', '31/12/2026']);
+  assert.equal(printed.title, 'phonegest-2-17-18-PG-ENVIO-001.pdf', 'The printed frame provides the requested PDF filename');
+  assert.equal(printed.topTitle, printed.title, 'The top document also provides the suggested filename');
+  assert.equal(await page.title(), previousTitle, 'The normal page title is restored after printing');
 
   // Use a browser file-system adapter only for the native chooser, then verify
   // the production renderer and each actual PNG byte written through it.

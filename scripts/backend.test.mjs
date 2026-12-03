@@ -34,6 +34,17 @@ test('local session keeps draft and theme while removing unknown fields', () => 
   assert.equal(validateSession({ ...session, theme: 'unrecognized-theme' }).theme, 'light');
 });
 
+test('date toggle migrates old projects while explicit hiding preserves every row date', () => {
+  const oldProject = { ...valid, dates: ['17/08/2009'] };
+  assert.equal(validatePayload(valid).settings.showDates, false);
+  assert.equal(validatePayload(oldProject).settings.showDates, true);
+  const hidden = validatePayload({ ...oldProject, settings: { showDates: false } });
+  assert.equal(hidden.settings.showDates, false);
+  assert.deepEqual(hidden.dates, ['2009-08-17']);
+  assert.deepEqual(readProject(createProject(hidden)), hidden);
+  assert.throws(() => validatePayload({ ...valid, settings: { showDates: 'true' } }));
+});
+
 test('project dates and filename templates round trip while old projects migrate without dates', () => {
   const payload = { codes: ['DUPLICATE', 'DUPLICATE', 'LAST'], dates: ['10/11/2026', '2026-11-11', ''], settings: { filenameTemplate: 'lote-{total}-{fecha}.pdf', documentTitle: 'Paquetes {inicio}-{final}' } };
   const project = createProject(payload);

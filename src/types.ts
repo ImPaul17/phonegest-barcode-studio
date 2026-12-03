@@ -3,6 +3,7 @@ export interface Settings {
   startNumber: number;
   showNumbers: boolean;
   showCheckboxes: boolean;
+  showDates: boolean;
   showText: boolean;
   documentTitle: string;
   filenameTemplate: string;

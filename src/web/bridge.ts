@@ -1,7 +1,7 @@
 import logoDataUrl from '../../assets/phonegest-reference.png?inline';
 import { createProject, MAX_FILE_BYTES, readProject, safeFilename, validatePayload, validateSession } from '../../electron/validation.mjs';
 import { version } from '../../package.json';
-import { renderDocument, resolveFilename } from '../../shared/index.mjs';
+import { createDocumentPdf, renderDocument, resolveFilename } from '../../shared/index.mjs';
 import type { DesktopApi, FileResult, ImageExportOptions, Project, Session } from '../types';
 import { renderLabelPng } from './label-png';
 
@@ -125,7 +125,21 @@ export function createWebBridge(): DesktopApi {
   let printFrame: HTMLIFrameElement | undefined;
   let cleanupPrint: (() => void) | undefined;
 
-  async function openPrintDialog(value: Project, asPdf = false): Promise<FileResult> {
+  async function exportPdf(value: Project): Promise<FileResult> {
+    const payload = validatePayload(value);
+    const now = new Date();
+    const filename = resolveFilename(payload.settings.filenameTemplate, { ...payload, now }, 'pdf');
+    const pdfBytes = createDocumentPdf({ ...payload, logoDataUrl, now });
+    downloadFile(new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' }), filename);
+    return {
+      canceled: false,
+      path: filename,
+      count: payload.codes.length,
+      message: 'Se inició la descarga del documento PDF.',
+    };
+  }
+
+  async function openPrintDialog(value: Project): Promise<FileResult> {
     const payload = validatePayload(value);
     const now = new Date();
     const filename = resolveFilename(payload.settings.filenameTemplate, { ...payload, now }, 'pdf');
@@ -158,15 +172,15 @@ export function createWebBridge(): DesktopApi {
         throw new Error('No se ha podido abrir el documento para imprimir.');
       }
       documentWindow.addEventListener('afterprint', cleanup, { once: true });
-      // Browsers choose their PDF suggestion from either the top-level or the
-      // printed frame's title. The system dialog still controls the final name.
       document.title = filename;
       documentWindow.document.title = filename;
       documentWindow.focus();
       documentWindow.print();
-      return { canceled: false, count: payload.codes.length, message: asPdf
-        ? `Se solicitó el diálogo de impresión. Elige «Guardar como PDF»; nombre sugerido: ${filename}. El navegador puede permitir cambiarlo.`
-        : 'Se solicitó el diálogo de impresión del navegador. Confirma allí la impresora y las páginas.' };
+      return {
+        canceled: false,
+        count: payload.codes.length,
+        message: 'Se solicitó el diálogo de impresión del navegador. Confirma allí la impresora y las páginas.',
+      };
     } catch (error) {
       cleanup();
       throw error;
@@ -200,7 +214,7 @@ export function createWebBridge(): DesktopApi {
     },
     openProject,
     exportImages,
-    exportPdf: project => openPrintDialog(project, true),
+    exportPdf,
     print: project => openPrintDialog(project),
     async readClipboard() {
       try {

@@ -7,6 +7,7 @@ export const MAX_CODE_LENGTH = 45;
  * @property {number} startNumber
  * @property {boolean} showNumbers
  * @property {boolean} showCheckboxes
+ * @property {boolean} showDates
  * @property {boolean} showText
  * @property {string} documentTitle
  * @property {string} filenameTemplate
@@ -23,6 +24,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   startNumber: 1,
   showNumbers: true,
   showCheckboxes: true,
+  showDates: false,
   showText: true,
   documentTitle: '',
   filenameTemplate: 'phonegest-barcodes-{total}-{fecha}',
@@ -83,6 +85,7 @@ export function normalizeSettings(settings = {}) {
       ? parsedStart : DEFAULT_SETTINGS.startNumber,
     showNumbers: typeof source.showNumbers === 'boolean' ? source.showNumbers : DEFAULT_SETTINGS.showNumbers,
     showCheckboxes: typeof source.showCheckboxes === 'boolean' ? source.showCheckboxes : DEFAULT_SETTINGS.showCheckboxes,
+    showDates: typeof source.showDates === 'boolean' ? source.showDates : DEFAULT_SETTINGS.showDates,
     showText: typeof source.showText === 'boolean' ? source.showText : DEFAULT_SETTINGS.showText,
     documentTitle: typeof source.documentTitle === 'string' ? source.documentTitle.trim().slice(0, 240) : '',
     filenameTemplate: typeof source.filenameTemplate === 'string' && source.filenameTemplate.trim()
@@ -113,4 +116,16 @@ export function safeLogoDataUrl(value) {
   // Embedded raster logos keep documents self-contained and prevent remote fetches.
   return typeof value === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=\r\n]+$/.test(value)
     ? value.replace(/[\r\n]/g, '') : '';
+}
+
+/** Conservative Arial advance-width estimate in em units for printable ASCII labels. */
+export function estimateTextEm(value) {
+  let total = 0;
+  for (const ch of String(value)) {
+    if (ch === '@' || ch === 'W') total += 1.04;
+    else if ('%MOQGDHNUCBARKVXYTZEFPSmw&'.includes(ch)) total += 0.82;
+    else if ("ilIj.,:;!|' ()[]{}-/\\".includes(ch)) total += 0.40;
+    else total += 0.62;
+  }
+  return Math.max(1, total);
 }

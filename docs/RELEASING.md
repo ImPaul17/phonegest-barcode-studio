@@ -4,7 +4,7 @@ El origen del actualizador es el repositorio público [ImPaul17/phonegest-barcod
 
 ## Una versión para toda la aplicación
 
-La versión actual es **1.0.6**. `package.json.version`, los campos propios del lockfile, el paquete instalado, `app.getVersion()`, `latest.yml` y los nombres de los ejecutables utilizan ese valor. La Release utiliza la tag **`v1.0.6`**.
+La versión actual es **1.0.6b**. `package.json.version`, los campos propios del lockfile, el paquete instalado, `app.getVersion()`, `latest.yml` y los nombres de los ejecutables utilizan ese valor. La Release utiliza la tag **`v1.0.6b`** y el título **v1.0.6b PhoneGest Barcode Studio**.
 
 Las mejoras pequeñas avanzan una letra minúscula: **1.0.4c**, **1.0.4d**, **1.0.4e**, etc. El comparador del actualizador ordena primero los tres componentes numéricos y después la revisión: **1.0.4 < 1.0.4a < 1.0.4b < 1.0.4c < 1.0.5**. Se admite una sola letra de `a` a `z`; después de `z`, incrementa la versión base.
 

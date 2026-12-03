@@ -12,6 +12,43 @@ import {
 const { BitArray, Code128Reader } = zxing;
 const EXAMPLES = ['L3A5KA9806994060129590B', 'L3A5KA9806994140129590X', 'L3A5KA9807022320129590Q'];
 
+test('date visibility is explicit, keeps stored dates, and never changes barcode vectors', () => {
+  const payload = { codes: EXAMPLES, dates: ['', '2009-08-17', ''], settings: { showDates: true } };
+  const shown = renderDocument(payload);
+  const hidden = renderDocument({ ...payload, settings: { showDates: false } });
+  const vectors = html => html.match(/<svg\b[\s\S]*?<\/svg>/g);
+  assert.deepEqual(vectors(shown), vectors(hidden), 'Adding or hiding dates must not touch the barcode vectors');
+  assert.match(shown, /17\/08\/2009/);
+  assert.doesNotMatch(hidden, /17\/08\/2009/);
+  assert.doesNotMatch(shown, /<button|<input|<script/);
+  assert.deepEqual(payload.dates, ['', '2009-08-17', '']);
+  assert.equal(normalizeSettings().showDates, false);
+});
+
+test('standalone identifiers retain the exact barcode center with or without a date', () => {
+  for (const code of ['LONG-'.repeat(9), '@'.repeat(MAX_CODE_LENGTH), 'W'.repeat(MAX_CODE_LENGTH)]) {
+    for (const showText of [true, false]) {
+      const base = { showDates: true, showText, number: 999999 };
+      const plain = createLabelSvg(code, base);
+      const dated = createLabelSvg(code, { ...base, date: '2009-08-17' });
+      const hidden = createLabelSvg(code, { ...base, date: '2009-08-17', showDates: false });
+      const barcode = svg => svg.match(/<svg x="[\s\S]*?<\/svg>/)[0];
+      assert.equal(barcode(plain), barcode(dated));
+      assert.equal(barcode(dated), barcode(hidden));
+      assert.doesNotMatch(hidden, /17\/08\/2009/);
+      if (showText) {
+        const nested = barcode(dated);
+        const x = Number(nested.match(/x="([\d.]+)"/)[1]);
+        const width = Number(nested.match(/width="([\d.]+)"/)[1]);
+        const center = svg => Number(svg.match(/class="label-identifier" x="([\d.]+)"/)[1]);
+        assert.equal(center(dated), x + width / 2);
+        assert.equal(center(dated), center(plain));
+        assert.equal(center(dated), center(hidden));
+      }
+    }
+  }
+});
+
 function decodeBits(data) {
   const row = new BitArray(data.length);
   for (let index = 0; index < data.length; index += 1) if (data[index] === '1') row.set(index);

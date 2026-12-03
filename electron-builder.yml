@@ -4,7 +4,7 @@ copyright: Copyright © 2026 ImPaul
 asar: true
 compression: normal
 releaseInfo:
-  releaseName: 1.0.6
+  releaseName: 1.0.6b
 publish:
   provider: github
   owner: ImPaul17

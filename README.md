@@ -57,7 +57,7 @@
 
 | Función | Qué puedes hacer |
 | :--- | :--- |
-| **Preparar el lote** | Pegar un identificador por línea, editar, reordenar y deshacer cambios. Añadir una fecha individual **DD/MM/AAAA** con el lápiz de cada código. Admite hasta **1.000 códigos** por documento. |
+| **Preparar el lote** | Pegar un identificador por línea, editar, reordenar y deshacer cambios. Abrir el menú **Fechas** en la vista previa para asignar fechas automáticas por tramos o bloques, o pulsar **+ en la propia hoja** para elegir una fecha individual **DD/MM/AAAA**. Admite hasta **1.000 códigos** por documento. |
 | **Componer el A4** | Elegir **2, 4 o 7** códigos por página y configurar título, numeración y casillas. Ampliar con la rueda del ratón y arrastrar la hoja para desplazarla. La distribución por columnas está prevista para más adelante. |
 | **Exportar** | Imprimir, generar PDF y crear un **PNG a 300 ppp** por etiqueta, en un ZIP o como imágenes sueltas. Personalizar título y nombre del archivo con variables. |
 | **Continuar después** | Recuperar la sesión local y guardar proyectos **`.pgbs`** compatibles entre web y Windows. |
@@ -79,7 +79,7 @@
 <details>
 <summary><strong>Web</strong> · abre la aplicación en el navegador</summary>
 
-Abre [Barcode Studio en la web](https://impaul17.github.io/phonegest-barcode-studio/). La sesión se guarda en ese navegador. **Guardar como PDF** abre el diálogo de impresión. **Exportar imágenes** permite elegir ZIP o imágenes sueltas. En navegadores compatibles puedes seleccionar una carpeta; en los demás se solicitan varias descargas.
+Abre [Barcode Studio en la web](https://impaul17.github.io/phonegest-barcode-studio/). La sesión se guarda en ese navegador. **Guardar como PDF** descarga directamente el documento A4 vectorial, mientras que **Imprimir** abre el diálogo de impresión. **Exportar imágenes** permite elegir ZIP o imágenes sueltas. En navegadores compatibles puedes seleccionar una carpeta; en los demás se solicitan varias descargas.
 
 </details>
 
@@ -111,9 +111,9 @@ PG-ENVIO-002
 PG-ENVIO-003
 ```
 
-Para imprimir, usa **A4 vertical** a **100 %** de escala. En la web, elige **Guardar como PDF** como destino del diálogo si quieres un archivo. Las pruebas leen los códigos exportados con un lector independiente. Para producción, valida también una muestra en la impresora y el lector que vayas a utilizar.
+Para imprimir, usa **A4 vertical** a **100 %** de escala. Si prefieres un archivo, **Guardar como PDF** (en web) o **Generar PDF** (en Windows) exporta directamente el PDF vectorial. Las pruebas leen los códigos exportados con un lector independiente. Para producción, valida también una muestra en la impresora y el lector que vayas a utilizar.
 
-En **Configuración**, el título y el nombre del archivo admiten `{total}`, `{fecha}` (DD-MM-AA), `{fecha_iso}`, `{hora}`, `{paginas}`, `{inicio}`, `{final}`, `{primero}` y `{ultimo}`. Por ejemplo, `phonegest-barcodes-{total}-{fecha}.pdf`. La extensión se añade una sola vez y los caracteres incompatibles con Windows se adaptan automáticamente. Las fechas individuales se guardan con cada etiqueta, incluso cuando hay identificadores repetidos.
+En **Configuración**, el título y el nombre del archivo admiten `{total}`, `{fecha}` (DD-MM-AA), `{fecha_iso}`, `{hora}`, `{paginas}`, `{inicio}`, `{final}`, `{primero}` y `{ultimo}`. Por ejemplo, `phonegest-barcodes-{total}-{fecha}.pdf`. La extensión se añade una sola vez y los caracteres incompatibles con Windows se adaptan automáticamente. Las fechas individuales se guardan con cada etiqueta, incluso cuando hay identificadores repetidos. Al desactivar **Fechas** se ocultan sin borrarse. Para cambiarlas, pulsa sobre la fecha en la hoja; el calendario permite elegir mes y año, escribir directamente o quitar la fecha. Las barras y su identificador mantienen el mismo centro y los botones de edición no se exportan.
 
 <details>
 <summary><strong>Atajos</strong></summary>

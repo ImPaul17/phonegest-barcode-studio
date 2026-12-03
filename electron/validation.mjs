@@ -30,7 +30,7 @@ export function validatePayload(value, { allowEmpty = false } = {}) {
   if (inputSettings.startNumber !== undefined && (!Number.isInteger(inputSettings.startNumber) || inputSettings.startNumber < 1 || inputSettings.startNumber > 999999)) {
     throw new Error('La numeración debe empezar entre 1 y 999999.');
   }
-  for (const key of ['showNumbers', 'showCheckboxes', 'showText']) {
+  for (const key of ['showNumbers', 'showCheckboxes', 'showDates', 'showText']) {
     if (inputSettings[key] !== undefined && typeof inputSettings[key] !== 'boolean') {
       throw new Error('La configuración del documento no es válida.');
     }
@@ -42,6 +42,7 @@ export function validatePayload(value, { allowEmpty = false } = {}) {
     throw new Error('El nombre del archivo debe tener un máximo de 180 caracteres y una sola línea.');
   }
   const settings = normalizeSettings(inputSettings);
+  if (inputSettings.showDates === undefined && dates.some(Boolean)) settings.showDates = true;
   resolveTemplate(settings.documentTitle, { codes, settings });
   resolveTemplate(settings.filenameTemplate, { codes, settings });
   return { codes, dates, settings };

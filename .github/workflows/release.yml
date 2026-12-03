@@ -119,11 +119,17 @@ jobs:
             'release/latest.yml',
             "release/PhoneGest-Barcode-Studio-$env:RELEASE_VERSION-Portable.exe"
           )
+          $changeLog = Get-Content CHANGELOG.md -Raw
+          $sectionPattern = '(?ms)^## ' + [regex]::Escape($env:RELEASE_VERSION) + '\s*\r?\n(.*?)(?=^## |\z)'
+          $releaseSection = [regex]::Match($changeLog, $sectionPattern)
+          if (-not $releaseSection.Success) { throw 'Faltan las notas de esta versión en CHANGELOG.md.' }
+          $notesFile = Join-Path $env:RUNNER_TEMP 'phonegest-release-notes.md'
+          [IO.File]::WriteAllText($notesFile, $releaseSection.Groups[1].Value.Trim(), [Text.UTF8Encoding]::new($false))
           $existing = gh release view $env:RELEASE_TAG --json isDraft 2>$null
           if ($LASTEXITCODE -eq 0) {
             if (-not ($existing | ConvertFrom-Json).isDraft) { throw 'La versión ya está publicada; no se reemplazan sus archivos.' }
           } else {
-            gh release create $env:RELEASE_TAG --verify-tag --draft --title "v$env:RELEASE_DISPLAY_VERSION PhoneGest Barcode Studio" --generate-notes
+            gh release create $env:RELEASE_TAG --verify-tag --draft --title "v$env:RELEASE_DISPLAY_VERSION PhoneGest Barcode Studio" --notes-file $notesFile
             if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el borrador de la publicación.' }
           }
           gh release upload $env:RELEASE_TAG @assets --clobber
